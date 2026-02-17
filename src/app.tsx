@@ -1,14 +1,13 @@
 import { useState, type ChangeEvent } from 'react';
-import { replaceByKeyword, type ReplaceMode } from './editor/keyword-replace.js';
+import { replaceTextBySearch } from './editor/keyword-replace.js';
 
 const sampleHtml = '<main><h1>欢迎使用编辑器</h1><img src="/hero.png" alt="封面图"><p>这里的文字可以修改</p></main>';
 
 export function App() {
   const [htmlInput, setHtmlInput] = useState(sampleHtml);
   const [previewHtml, setPreviewHtml] = useState(sampleHtml);
-  const [keyword, setKeyword] = useState('');
-  const [nextValue, setNextValue] = useState('');
-  const [mode, setMode] = useState<ReplaceMode>('text');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [replacement, setReplacement] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   function clearError(): void {
@@ -41,11 +40,9 @@ export function App() {
   }
 
   function handleReplace(): void {
-    const source = htmlInput;
-    const result = replaceByKeyword(source, keyword, nextValue, mode);
-
+    const result = replaceTextBySearch(htmlInput, searchTerm, replacement);
     if (!result.replaced) {
-      setErrorMessage('未找到匹配关键词，请调整关键词后重试');
+      setErrorMessage('未找到查找词，请确认后重试');
       return;
     }
 
@@ -60,7 +57,7 @@ export function App() {
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-600">MVP</p>
         <h1 className="mt-2 text-3xl font-black text-slate-900">可视化 HTML 编辑器</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-700">
-          支持渲染完整 HTML（含脚本），并通过关键词直接查找替换文本标签内容或图片 src。
+          仅保留文字查找替换：输入查找词和替换词后，执行一次替换。
         </p>
       </header>
 
@@ -98,39 +95,26 @@ export function App() {
         </article>
 
         <article className="rounded-2xl border border-slate-200 bg-[var(--panel-bg)] p-5 shadow">
-          <h2 className="text-lg font-bold">关键词替换</h2>
+          <h2 className="text-lg font-bold">文字替换</h2>
 
-          <label className="mt-3 block text-sm font-medium" htmlFor="replace-mode">
-            替换模式
-          </label>
-          <select
-            id="replace-mode"
-            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-            value={mode}
-            onChange={(event) => setMode(event.target.value as ReplaceMode)}
-          >
-            <option value="text">文本标签内容</option>
-            <option value="image">图片 src</option>
-          </select>
-
-          <label className="mt-3 block text-sm font-medium" htmlFor="keyword-input">
-            关键词
+          <label className="mt-3 block text-sm font-medium" htmlFor="search-term-input">
+            查找词
           </label>
           <input
-            id="keyword-input"
+            id="search-term-input"
             className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
           />
 
-          <label className="mt-3 block text-sm font-medium" htmlFor="next-value-input">
-            替换为
+          <label className="mt-3 block text-sm font-medium" htmlFor="replacement-input">
+            替换词
           </label>
           <input
-            id="next-value-input"
+            id="replacement-input"
             className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-            value={nextValue}
-            onChange={(event) => setNextValue(event.target.value)}
+            value={replacement}
+            onChange={(event) => setReplacement(event.target.value)}
           />
 
           <button
@@ -140,18 +124,12 @@ export function App() {
           >
             执行替换
           </button>
-          <p className="mt-3 text-xs text-slate-600">
-            文本模式：匹配到第一个包含关键词的文本标签并替换标签内容；图片模式：匹配到第一个包含关键词的
-            <code>img</code>
-            标签并替换
-            <code>src</code>。
-          </p>
         </article>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow">
         <h2 className="text-lg font-bold">预览区</h2>
-        <p className="mt-1 text-sm text-slate-600">使用 iframe srcDoc 预览，可渲染完整 HTML 页面。</p>
+        <p className="mt-1 text-sm text-slate-600">使用 iframe 预览完整 HTML 页面。</p>
         <iframe
           title="HTML 预览"
           className="mt-3 h-[560px] w-full rounded-xl border border-dashed border-slate-300 bg-white"

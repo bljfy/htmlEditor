@@ -12,7 +12,7 @@ export {
   initializeEditorSession,
   selectTarget
 } from './editor/mvp-controller.js';
-export { replaceByKeyword } from './editor/keyword-replace.js';
+export { replaceTextBySearch } from './editor/keyword-replace.js';
 
 if (process.env.NODE_ENV !== 'test') {
   console.log(startEditor());
