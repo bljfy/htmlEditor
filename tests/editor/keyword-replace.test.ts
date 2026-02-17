@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { replaceTextBySearch } from '../../src/editor/keyword-replace.js';
+import {
+  highlightSearchInHtml,
+  replaceTextBlockBySearch,
+  replaceTextBySearch
+} from '../../src/editor/keyword-replace.js';
 
 describe('replaceTextBySearch', () => {
   it('replaces only searched word in text content', () => {
@@ -27,5 +31,24 @@ describe('replaceTextBySearch', () => {
 
     expect(result.replaced).toBe(false);
     expect(result.html).toBe(html);
+  });
+
+  it('replaces whole text block that contains searched term', () => {
+    const html = '<main><p>这是一整段内容</p><p>第二段</p></main>';
+
+    const result = replaceTextBlockBySearch(html, '整段', '新的整段内容');
+
+    expect(result.replaced).toBe(true);
+    expect(result.html).toBe('<main><p>新的整段内容</p><p>第二段</p></main>');
+  });
+
+  it('highlights searched terms for preview', () => {
+    const html = '<main><p>Hello world</p><p>Hello codex</p></main>';
+
+    const result = highlightSearchInHtml(html, 'Hello');
+
+    expect(result.count).toBe(2);
+    expect(result.html.includes('ui-editor-highlight')).toBe(true);
+    expect(result.html.includes('<span class="ui-editor-highlight">Hello</span> world')).toBe(true);
   });
 });

@@ -11,6 +11,23 @@ const testDir = dirname(fileURLToPath(import.meta.url));
 const assetHtml = readFileSync(resolve(testDir, '../../assets/index.html'), 'utf8');
 
 describe('App', () => {
+  it('highlights searched text in preview', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('HTML 输入'), {
+      target: {
+        value: '<main><h1>Hello world</h1><p>Body</p></main>'
+      }
+    });
+
+    fireEvent.change(screen.getByLabelText('查找词'), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: '查找高亮' }));
+
+    expect(screen.getByText('当前找到：1 处')).toBeInTheDocument();
+    const frame = screen.getByTitle('HTML 预览') as HTMLIFrameElement;
+    expect(frame.srcdoc.includes('ui-editor-highlight')).toBe(true);
+  });
+
   it('replaces text by search term', () => {
     render(<App />);
 
@@ -23,7 +40,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: '加载 HTML' }));
     fireEvent.change(screen.getByLabelText('查找词'), { target: { value: 'world' } });
     fireEvent.change(screen.getByLabelText('替换词'), { target: { value: 'Codex' } });
-    fireEvent.click(screen.getByRole('button', { name: '执行替换' }));
+    fireEvent.click(screen.getByRole('button', { name: '替换查找词' }));
 
     const htmlInput = screen.getByLabelText('HTML 输入') as HTMLTextAreaElement;
     expect(htmlInput.value.includes('<h1>Hello Codex</h1>')).toBe(true);
@@ -34,7 +51,7 @@ describe('App', () => {
 
     fireEvent.change(screen.getByLabelText('查找词'), { target: { value: '不存在' } });
     fireEvent.change(screen.getByLabelText('替换词'), { target: { value: 'x' } });
-    fireEvent.click(screen.getByRole('button', { name: '执行替换' }));
+    fireEvent.click(screen.getByRole('button', { name: '替换查找词' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('未找到查找词，请确认后重试');
   });
@@ -51,6 +68,23 @@ describe('App', () => {
     const loadedHtml = (htmlInput as HTMLTextAreaElement).value;
     expect(loadedHtml.includes('<!doctype html>')).toBe(true);
     expect(loadedHtml.includes('建筑方案视觉展示')).toBe(true);
+  });
+
+  it('replaces whole paragraph content by searched term', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('HTML 输入'), {
+      target: {
+        value: '<main><p>这里是一整段内容</p></main>'
+      }
+    });
+
+    fireEvent.change(screen.getByLabelText('查找词'), { target: { value: '整段' } });
+    fireEvent.change(screen.getByLabelText('替换词'), { target: { value: '新的整段文本' } });
+    fireEvent.click(screen.getByRole('button', { name: '替换整段' }));
+
+    const htmlInput = screen.getByLabelText('HTML 输入') as HTMLTextAreaElement;
+    expect(htmlInput.value.includes('<p>新的整段文本</p>')).toBe(true);
   });
 
   it('exports current html as file', () => {

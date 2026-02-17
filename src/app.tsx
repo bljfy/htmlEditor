@@ -1,5 +1,9 @@
 import { useState, type ChangeEvent } from 'react';
-import { replaceTextBySearch } from './editor/keyword-replace.js';
+import {
+  highlightSearchInHtml,
+  replaceTextBlockBySearch,
+  replaceTextBySearch
+} from './editor/keyword-replace.js';
 
 const sampleHtml = '<main><h1>欢迎使用编辑器</h1><img src="/hero.png" alt="封面图"><p>这里的文字可以修改</p></main>';
 
@@ -8,6 +12,7 @@ export function App() {
   const [previewHtml, setPreviewHtml] = useState(sampleHtml);
   const [searchTerm, setSearchTerm] = useState('');
   const [replacement, setReplacement] = useState('');
+  const [foundCount, setFoundCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
 
   function clearError(): void {
@@ -18,6 +23,7 @@ export function App() {
 
   function loadHtml(html: string): void {
     setPreviewHtml(html);
+    setFoundCount(0);
     clearError();
   }
 
@@ -48,6 +54,34 @@ export function App() {
 
     setHtmlInput(result.html);
     setPreviewHtml(result.html);
+    setFoundCount(0);
+    clearError();
+  }
+
+  function handleReplaceBlock(): void {
+    const result = replaceTextBlockBySearch(htmlInput, searchTerm, replacement);
+    if (!result.replaced) {
+      setErrorMessage('未找到查找词，请确认后重试');
+      return;
+    }
+
+    setHtmlInput(result.html);
+    setPreviewHtml(result.html);
+    setFoundCount(0);
+    clearError();
+  }
+
+  function handleFindHighlight(): void {
+    const result = highlightSearchInHtml(htmlInput, searchTerm);
+    if (result.count === 0) {
+      setErrorMessage('未找到查找词，请确认后重试');
+      setPreviewHtml(htmlInput);
+      setFoundCount(0);
+      return;
+    }
+
+    setPreviewHtml(result.html);
+    setFoundCount(result.count);
     clearError();
   }
 
@@ -71,7 +105,7 @@ export function App() {
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-600">MVP</p>
         <h1 className="mt-2 text-3xl font-black text-slate-900">可视化 HTML 编辑器</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-700">
-          仅保留文字查找替换：输入查找词和替换词后，执行一次替换。
+          先查找并高亮，再选择替换单词或整段文字。
         </p>
       </header>
 
@@ -141,10 +175,25 @@ export function App() {
           <button
             type="button"
             className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            onClick={handleFindHighlight}
+          >
+            查找高亮
+          </button>
+          <button
+            type="button"
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
             onClick={handleReplace}
           >
-            执行替换
+            替换查找词
           </button>
+          <button
+            type="button"
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            onClick={handleReplaceBlock}
+          >
+            替换整段
+          </button>
+          <p className="mt-3 text-xs text-slate-600">当前找到：{foundCount} 处</p>
         </article>
       </section>
 
