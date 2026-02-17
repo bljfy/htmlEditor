@@ -1,42 +1,25 @@
-import { useMemo, useState, type ChangeEvent, type MouseEvent } from 'react';
-import {
-  applySelectionEdit,
-  initializeEditorSession,
-  selectTarget,
-  type EditorSessionState
-} from './editor/mvp-controller.js';
+import { useState, type ChangeEvent } from 'react';
+import { replaceByKeyword, type ReplaceMode } from './editor/keyword-replace.js';
 
 const sampleHtml = '<main><h1>欢迎使用编辑器</h1><img src="/hero.png" alt="封面图"><p>这里的文字可以修改</p></main>';
 
 export function App() {
   const [htmlInput, setHtmlInput] = useState(sampleHtml);
-  const [session, setSession] = useState<EditorSessionState | null>(null);
-  const [draftValue, setDraftValue] = useState('');
+  const [previewHtml, setPreviewHtml] = useState(sampleHtml);
+  const [keyword, setKeyword] = useState('');
+  const [nextValue, setNextValue] = useState('');
+  const [mode, setMode] = useState<ReplaceMode>('text');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const selectedTarget = useMemo(() => {
-    if (!session?.selectedTargetId) {
-      return null;
-    }
-    return session.targets.find((target) => target.id === session.selectedTargetId) ?? null;
-  }, [session]);
-
-  function resetError(): void {
+  function clearError(): void {
     if (errorMessage) {
       setErrorMessage('');
     }
   }
 
   function loadHtml(html: string): void {
-    try {
-      const nextSession = initializeEditorSession(html);
-      setSession(nextSession);
-      setDraftValue('');
-      resetError();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'HTML 加载失败';
-      setErrorMessage(message);
-    }
+    setPreviewHtml(html);
+    clearError();
   }
 
   function handleFileUpload(event: ChangeEvent<HTMLInputElement>): void {
@@ -57,46 +40,18 @@ export function App() {
     reader.readAsText(file);
   }
 
-  function handlePreviewClick(event: MouseEvent<HTMLElement>): void {
-    if (!session) {
+  function handleReplace(): void {
+    const source = htmlInput;
+    const result = replaceByKeyword(source, keyword, nextValue, mode);
+
+    if (!result.replaced) {
+      setErrorMessage('未找到匹配关键词，请调整关键词后重试');
       return;
     }
 
-    const clickedElement = (event.target as HTMLElement).closest('[data-ui-editor-id]');
-    const targetId = clickedElement?.getAttribute('data-ui-editor-id');
-    if (!targetId) {
-      return;
-    }
-
-    try {
-      const nextSession = selectTarget(session, targetId);
-      const nextTarget = nextSession.targets.find((target) => target.id === targetId);
-      setSession(nextSession);
-      setDraftValue(nextTarget?.value ?? '');
-      resetError();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '选中目标失败';
-      setErrorMessage(message);
-    }
-  }
-
-  function handleApplyEdit(): void {
-    if (!session) {
-      return;
-    }
-
-    try {
-      const nextSession = applySelectionEdit(session, draftValue);
-      const nextTarget = nextSession.targets.find(
-        (target) => target.id === nextSession.selectedTargetId
-      );
-      setSession(nextSession);
-      setDraftValue(nextTarget?.value ?? '');
-      resetError();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '应用修改失败';
-      setErrorMessage(message);
-    }
+    setHtmlInput(result.html);
+    setPreviewHtml(result.html);
+    clearError();
   }
 
   return (
@@ -105,7 +60,7 @@ export function App() {
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-600">MVP</p>
         <h1 className="mt-2 text-3xl font-black text-slate-900">可视化 HTML 编辑器</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-700">
-          粘贴或上传 HTML，在预览区点击文字或图片后即可即时修改内容。
+          支持渲染完整 HTML（含脚本），并通过关键词直接查找替换文本标签内容或图片 src。
         </p>
       </header>
 
@@ -117,7 +72,7 @@ export function App() {
           </label>
           <textarea
             id="html-text-input"
-            className="mt-2 h-44 w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-800"
+            className="mt-2 h-52 w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-800"
             value={htmlInput}
             onChange={(event) => setHtmlInput(event.target.value)}
           />
@@ -143,54 +98,64 @@ export function App() {
         </article>
 
         <article className="rounded-2xl border border-slate-200 bg-[var(--panel-bg)] p-5 shadow">
-          <h2 className="text-lg font-bold">选中项编辑区</h2>
-          <p className="mt-1 text-sm text-slate-700">
-            当前选中：
-            {' '}
-            {selectedTarget ? `${selectedTarget.id} (${selectedTarget.kind})` : '无'}
-          </p>
-          <label className="mt-3 block text-sm font-medium" htmlFor="edit-value-input">
-            编辑内容
+          <h2 className="text-lg font-bold">关键词替换</h2>
+
+          <label className="mt-3 block text-sm font-medium" htmlFor="replace-mode">
+            替换模式
+          </label>
+          <select
+            id="replace-mode"
+            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            value={mode}
+            onChange={(event) => setMode(event.target.value as ReplaceMode)}
+          >
+            <option value="text">文本标签内容</option>
+            <option value="image">图片 src</option>
+          </select>
+
+          <label className="mt-3 block text-sm font-medium" htmlFor="keyword-input">
+            关键词
           </label>
           <input
-            id="edit-value-input"
+            id="keyword-input"
             className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-            disabled={!selectedTarget}
-            value={draftValue}
-            onChange={(event) => setDraftValue(event.target.value)}
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
           />
+
+          <label className="mt-3 block text-sm font-medium" htmlFor="next-value-input">
+            替换为
+          </label>
+          <input
+            id="next-value-input"
+            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            value={nextValue}
+            onChange={(event) => setNextValue(event.target.value)}
+          />
+
           <button
             type="button"
-            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
-            disabled={!selectedTarget}
-            onClick={handleApplyEdit}
+            className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            onClick={handleReplace}
           >
-            应用修改
+            执行替换
           </button>
-          <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-slate-700">可编辑目标列表</h3>
-          <ul className="mt-2 max-h-44 overflow-auto rounded-xl border border-slate-200 bg-white p-2 text-xs">
-            {(session?.targets ?? []).map((target) => (
-              <li
-                key={target.id}
-                className={[
-                  'rounded px-2 py-1',
-                  selectedTarget?.id === target.id ? 'bg-orange-100 text-orange-900' : 'text-slate-700'
-                ].join(' ')}
-              >
-                {target.id} - {target.kind} - {target.value}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-3 text-xs text-slate-600">
+            文本模式：匹配到第一个包含关键词的文本标签并替换标签内容；图片模式：匹配到第一个包含关键词的
+            <code>img</code>
+            标签并替换
+            <code>src</code>。
+          </p>
         </article>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow">
         <h2 className="text-lg font-bold">预览区</h2>
-        <p className="mt-1 text-sm text-slate-600">点击文字或图片即可选中对应目标。</p>
-        <div
-          className="mt-3 min-h-44 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4"
-          onClick={handlePreviewClick}
-          dangerouslySetInnerHTML={{ __html: session?.previewHtml ?? '' }}
+        <p className="mt-1 text-sm text-slate-600">使用 iframe srcDoc 预览，可渲染完整 HTML 页面。</p>
+        <iframe
+          title="HTML 预览"
+          className="mt-3 h-[560px] w-full rounded-xl border border-dashed border-slate-300 bg-white"
+          srcDoc={previewHtml}
         />
       </section>
 

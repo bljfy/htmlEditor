@@ -11,7 +11,7 @@ const testDir = dirname(fileURLToPath(import.meta.url));
 const assetHtml = readFileSync(resolve(testDir, '../../assets/index.html'), 'utf8');
 
 describe('App', () => {
-  it('loads html input and updates selected text', () => {
+  it('replaces text content by keyword', () => {
     render(<App />);
 
     fireEvent.change(screen.getByLabelText('HTML 输入'), {
@@ -21,16 +21,15 @@ describe('App', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: '加载 HTML' }));
-    fireEvent.click(screen.getByText('Hello'));
+    fireEvent.change(screen.getByLabelText('关键词'), { target: { value: 'Hello' } });
+    fireEvent.change(screen.getByLabelText('替换为'), { target: { value: 'Updated title' } });
+    fireEvent.click(screen.getByRole('button', { name: '执行替换' }));
 
-    const editInput = screen.getByLabelText('编辑内容');
-    fireEvent.change(editInput, { target: { value: 'Updated title' } });
-    fireEvent.click(screen.getByRole('button', { name: '应用修改' }));
-
-    expect(screen.getByText('Updated title')).toBeInTheDocument();
+    const htmlInput = screen.getByLabelText('HTML 输入') as HTMLTextAreaElement;
+    expect(htmlInput.value.includes('<h1>Updated title</h1>')).toBe(true);
   });
 
-  it('updates selected image src value', () => {
+  it('replaces image src by keyword', () => {
     render(<App />);
 
     fireEvent.change(screen.getByLabelText('HTML 输入'), {
@@ -40,13 +39,13 @@ describe('App', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: '加载 HTML' }));
-    fireEvent.click(screen.getByAltText('Cover'));
+    fireEvent.change(screen.getByLabelText('替换模式'), { target: { value: 'image' } });
+    fireEvent.change(screen.getByLabelText('关键词'), { target: { value: 'Cover' } });
+    fireEvent.change(screen.getByLabelText('替换为'), { target: { value: '/after.png' } });
+    fireEvent.click(screen.getByRole('button', { name: '执行替换' }));
 
-    const editInput = screen.getByLabelText('编辑内容');
-    fireEvent.change(editInput, { target: { value: '/after.png' } });
-    fireEvent.click(screen.getByRole('button', { name: '应用修改' }));
-
-    expect(screen.getByAltText('Cover')).toHaveAttribute('src', '/after.png');
+    const htmlInput = screen.getByLabelText('HTML 输入') as HTMLTextAreaElement;
+    expect(htmlInput.value.includes('src="/after.png"')).toBe(true);
   });
 
   it('loads the html test file from assets', async () => {
@@ -61,6 +60,5 @@ describe('App', () => {
     const loadedHtml = (htmlInput as HTMLTextAreaElement).value;
     expect(loadedHtml.includes('<!doctype html>')).toBe(true);
     expect(loadedHtml.includes('建筑方案视觉展示')).toBe(true);
-    expect(screen.getByRole('button', { name: '应用修改' })).toBeDisabled();
   });
 });
