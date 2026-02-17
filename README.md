@@ -33,6 +33,13 @@ Keep CI commands identical to local commands:
 - `npm run typecheck`
 - `npm run build`
 
+## GitHub Pages Deploy
+
+1. Push this repository to GitHub.
+2. In repository settings, open `Pages`.
+3. Set `Build and deployment` source to `GitHub Actions`.
+4. Push to `master` branch to trigger deploy workflow.
+
 ## MVP Status
 
 Implemented:
