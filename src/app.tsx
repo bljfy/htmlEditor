@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import {
+  highlightSearchBlockInHtml,
   highlightSearchInHtml,
   replaceTextBlockBySearch,
   replaceTextBySearch
@@ -73,6 +74,20 @@ export function App() {
 
   function handleFindHighlight(): void {
     const result = highlightSearchInHtml(htmlInput, searchTerm);
+    if (result.count === 0) {
+      setErrorMessage('未找到查找词，请确认后重试');
+      setPreviewHtml(htmlInput);
+      setFoundCount(0);
+      return;
+    }
+
+    setPreviewHtml(result.html);
+    setFoundCount(result.count);
+    clearError();
+  }
+
+  function handleFindBlockHighlight(): void {
+    const result = highlightSearchBlockInHtml(htmlInput, searchTerm);
     if (result.count === 0) {
       setErrorMessage('未找到查找词，请确认后重试');
       setPreviewHtml(htmlInput);
@@ -178,6 +193,13 @@ export function App() {
             onClick={handleFindHighlight}
           >
             查找高亮
+          </button>
+          <button
+            type="button"
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            onClick={handleFindBlockHighlight}
+          >
+            查找高亮整段
           </button>
           <button
             type="button"

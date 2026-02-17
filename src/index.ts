@@ -13,6 +13,7 @@ export {
   selectTarget
 } from './editor/mvp-controller.js';
 export {
+  highlightSearchBlockInHtml,
   highlightSearchInHtml,
   replaceTextBlockBySearch,
   replaceTextBySearch

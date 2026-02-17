@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  highlightSearchBlockInHtml,
   highlightSearchInHtml,
   replaceTextBlockBySearch,
   replaceTextBySearch
@@ -50,5 +51,24 @@ describe('replaceTextBySearch', () => {
     expect(result.count).toBe(2);
     expect(result.html.includes('ui-editor-highlight')).toBe(true);
     expect(result.html.includes('<span class="ui-editor-highlight">Hello</span> world')).toBe(true);
+  });
+
+  it('matches search term even when it contains spaces', () => {
+    const html = '<main><p>Hello    world</p></main>';
+
+    const result = replaceTextBySearch(html, 'He llo wo rld', 'Matched');
+
+    expect(result.replaced).toBe(true);
+    expect(result.html).toBe('<main><p>Matched</p></main>');
+  });
+
+  it('highlights whole block containing searched term', () => {
+    const html = '<main><p>这是第一段内容</p><p>这是第二段内容</p></main>';
+
+    const result = highlightSearchBlockInHtml(html, '二 段');
+
+    expect(result.count).toBe(1);
+    expect(result.html.includes('ui-editor-highlight-block')).toBe(true);
+    expect(result.html.includes('<p><span class="ui-editor-highlight-block">这是第二段内容</span></p>')).toBe(true);
   });
 });

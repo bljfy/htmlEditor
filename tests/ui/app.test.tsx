@@ -28,6 +28,23 @@ describe('App', () => {
     expect(frame.srcdoc.includes('ui-editor-highlight')).toBe(true);
   });
 
+  it('highlights whole block in preview', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('HTML 输入'), {
+      target: {
+        value: '<main><p>第一段</p><p>第二段内容</p></main>'
+      }
+    });
+
+    fireEvent.change(screen.getByLabelText('查找词'), { target: { value: '二 段' } });
+    fireEvent.click(screen.getByRole('button', { name: '查找高亮整段' }));
+
+    expect(screen.getByText('当前找到：1 处')).toBeInTheDocument();
+    const frame = screen.getByTitle('HTML 预览') as HTMLIFrameElement;
+    expect(frame.srcdoc.includes('ui-editor-highlight-block')).toBe(true);
+  });
+
   it('replaces text by search term', () => {
     render(<App />);
 
@@ -38,7 +55,7 @@ describe('App', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: '加载 HTML' }));
-    fireEvent.change(screen.getByLabelText('查找词'), { target: { value: 'world' } });
+    fireEvent.change(screen.getByLabelText('查找词'), { target: { value: 'wo rld' } });
     fireEvent.change(screen.getByLabelText('替换词'), { target: { value: 'Codex' } });
     fireEvent.click(screen.getByRole('button', { name: '替换查找词' }));
 
