@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app.js';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -51,5 +51,30 @@ describe('App', () => {
     const loadedHtml = (htmlInput as HTMLTextAreaElement).value;
     expect(loadedHtml.includes('<!doctype html>')).toBe(true);
     expect(loadedHtml.includes('建筑方案视觉展示')).toBe(true);
+  });
+
+  it('exports current html as file', () => {
+    render(<App />);
+
+    const createObjectUrlMock = vi.fn(() => 'blob:mock-url');
+    const revokeObjectUrlMock = vi.fn();
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = createObjectUrlMock;
+    URL.revokeObjectURL = revokeObjectUrlMock;
+
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    fireEvent.click(screen.getByRole('button', { name: '导出 HTML' }));
+
+    expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith('blob:mock-url');
+
+    clickSpy.mockRestore();
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
   });
 });

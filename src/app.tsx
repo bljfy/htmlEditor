@@ -51,6 +51,20 @@ export function App() {
     clearError();
   }
 
+  function handleExport(): void {
+    const file = new Blob([htmlInput], { type: 'text/html;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(file);
+
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = 'edited.html';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+
+    URL.revokeObjectURL(objectUrl);
+  }
+
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 px-4 py-8 md:px-8">
       <header className="rounded-2xl border border-orange-200 bg-white/80 p-6 shadow-lg backdrop-blur">
@@ -80,6 +94,13 @@ export function App() {
               onClick={() => loadHtml(htmlInput)}
             >
               加载 HTML
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+              onClick={handleExport}
+            >
+              导出 HTML
             </button>
             <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
               上传 HTML 文件
