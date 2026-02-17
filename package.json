@@ -10,7 +10,8 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "build:single": "npm run build && node scripts/build-single-page.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.19.0",

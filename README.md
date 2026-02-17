@@ -17,6 +17,7 @@ Initial scaffold for the UI editor project.
 - `npm run lint`: run ESLint for the repository.
 - `npm run typecheck`: run TypeScript type checks.
 - `npm run build`: build production assets with Vite into `dist/`.
+- `npm run build:single`: build and generate single-file page at `dist/index.single.html`.
 - `npm run format`: apply Prettier formatting.
 - `npm run format:check`: verify formatting without writing files.
 
